@@ -1,0 +1,1373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>房东直租Agent - 智能找房，无中介费</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #00b894;
+            --primary-dark: #00a383;
+            --secondary: #fdcb6e;
+            --danger: #e74c3c;
+            --dark: #2d3436;
+            --gray: #636e72;
+            --light-gray: #b2bec3;
+            --bg: #f8f9fa;
+            --white: #ffffff;
+            --shadow: 0 2px 12px rgba(0,0,0,0.08);
+            --shadow-lg: 0 8px 30px rgba(0,0,0,0.12);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--dark);
+            line-height: 1.6;
+        }
+
+        /* 导航栏 */
+        .navbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 64px;
+            background: var(--white);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+            z-index: 1000;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--primary);
+            text-decoration: none;
+        }
+
+        .logo-icon {
+            width: 36px;
+            height: 36px;
+            background: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 20px;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--gray);
+            text-decoration: none;
+            font-size: 15px;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+
+        .nav-actions {
+            display: flex;
+            gap: 16px;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 10px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-outline {
+            background: transparent;
+            color: var(--primary);
+            border: 1.5px solid var(--primary);
+        }
+
+        .btn-outline:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-dark);
+        }
+
+        /* 主内容区 */
+        .main-container {
+            margin-top: 64px;
+            display: flex;
+            height: calc(100vh - 64px);
+        }
+
+        /* 左侧Agent对话区 */
+        .agent-panel {
+            width: 420px;
+            background: var(--white);
+            border-right: 1px solid #e9ecef;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .agent-header {
+            padding: 20px;
+            background: linear-gradient(135deg, var(--primary) 0%, #00cec9 100%);
+            color: white;
+        }
+
+        .agent-avatar {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+
+        .avatar-img {
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .agent-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            opacity: 0.9;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            background: #55efc4;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .agent-intro {
+            font-size: 13px;
+            line-height: 1.7;
+            opacity: 0.95;
+            margin-top: 8px;
+        }
+
+        .quick-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 16px 20px;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .quick-tag {
+            padding: 6px 14px;
+            background: var(--white);
+            border: 1px solid #dfe6e9;
+            border-radius: 20px;
+            font-size: 13px;
+            color: var(--gray);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .quick-tag:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: #e8f8f5;
+        }
+
+        .chat-area {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 85%;
+            animation: fadeInUp 0.3s ease;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message-agent {
+            align-self: flex-start;
+        }
+
+        .message-user {
+            align-self: flex-end;
+        }
+
+        .message-bubble {
+            padding: 14px 18px;
+            border-radius: 18px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .message-agent .message-bubble {
+            background: #f1f3f4;
+            color: var(--dark);
+            border-bottom-left-radius: 4px;
+        }
+
+        .message-user .message-bubble {
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+
+        .message-time {
+            font-size: 11px;
+            color: var(--light-gray);
+            margin-top: 4px;
+            padding: 0 4px;
+        }
+
+        .message-user .message-time {
+            text-align: right;
+        }
+
+        /* 房源卡片（在对话中） */
+        .house-card-inline {
+            background: var(--white);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            margin-top: 8px;
+            width: 300px;
+        }
+
+        .house-card-inline img {
+            width: 100%;
+            height: 160px;
+            object-fit: cover;
+        }
+
+        .house-card-info {
+            padding: 12px;
+        }
+
+        .house-card-title {
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .house-card-price {
+            color: var(--danger);
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .house-card-price span {
+            font-size: 12px;
+            font-weight: normal;
+            color: var(--gray);
+        }
+
+        /* 输入区 */
+        .input-area {
+            padding: 16px 20px;
+            border-top: 1px solid #e9ecef;
+            background: var(--white);
+        }
+
+        .input-box {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 16px;
+            border: 1px solid #dfe6e9;
+            border-radius: 12px;
+            font-size: 14px;
+            resize: none;
+            max-height: 120px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .input-field:focus {
+            border-color: var(--primary);
+        }
+
+        .send-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .send-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .input-tips {
+            font-size: 12px;
+            color: var(--light-gray);
+            margin-top: 8px;
+        }
+
+        /* 右侧房源展示区 */
+        .listings-panel {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .filter-bar {
+            padding: 16px 24px;
+            background: var(--white);
+            border-bottom: 1px solid #e9ecef;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .filter-label {
+            font-size: 13px;
+            color: var(--gray);
+        }
+
+        .filter-select {
+            padding: 8px 16px;
+            border: 1px solid #dfe6e9;
+            border-radius: 8px;
+            font-size: 13px;
+            background: var(--white);
+            color: var(--dark);
+            cursor: pointer;
+            outline: none;
+        }
+
+        .filter-tags {
+            display: flex;
+            gap: 8px;
+            margin-left: auto;
+        }
+
+        .filter-tag {
+            padding: 6px 14px;
+            background: #e8f8f5;
+            color: var(--primary);
+            border-radius: 6px;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .filter-tag .close {
+            cursor: pointer;
+            opacity: 0.6;
+        }
+
+        .filter-tag .close:hover {
+            opacity: 1;
+        }
+
+        /* 房源列表 */
+        .listings-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 24px;
+        }
+
+        .listings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .house-card {
+            background: var(--white);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+
+        .house-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .house-image {
+            position: relative;
+            height: 200px;
+            overflow: hidden;
+        }
+
+        .house-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s;
+        }
+
+        .house-card:hover .house-image img {
+            transform: scale(1.05);
+        }
+
+        .house-badges {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .badge {
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-verified {
+            background: var(--primary);
+            color: white;
+        }
+
+        .badge-new {
+            background: var(--secondary);
+            color: var(--dark);
+        }
+
+        .badge-urgent {
+            background: var(--danger);
+            color: white;
+        }
+
+        .house-favorite {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            width: 36px;
+            height: 36px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+        }
+
+        .house-favorite:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        .house-favorite.active {
+            color: var(--danger);
+        }
+
+        .house-details {
+            padding: 16px;
+        }
+
+        .house-price-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .house-price {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--danger);
+        }
+
+        .house-price-unit {
+            font-size: 13px;
+            color: var(--gray);
+            font-weight: normal;
+        }
+
+        .house-tags {
+            display: flex;
+            gap: 8px;
+        }
+
+        .house-tag {
+            padding: 4px 10px;
+            background: #f1f3f4;
+            border-radius: 4px;
+            font-size: 12px;
+            color: var(--gray);
+        }
+
+        .house-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin: 12px 0 8px;
+            line-height: 1.5;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .house-location {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--gray);
+            margin-bottom: 12px;
+        }
+
+        .house-meta {
+            display: flex;
+            gap: 16px;
+            padding-top: 12px;
+            border-top: 1px solid #f1f3f4;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--gray);
+        }
+
+        .house-landlord {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 12px;
+            margin-top: 12px;
+            border-top: 1px solid #f1f3f4;
+        }
+
+        .landlord-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: var(--primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .landlord-info {
+            flex: 1;
+        }
+
+        .landlord-name {
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .landlord-badge {
+            font-size: 11px;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .contact-btn {
+            padding: 8px 20px;
+            background: var(--primary);
+            color: white;
+            border-radius: 8px;
+            font-size: 13px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .contact-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* 地图模式切换 */
+        .view-toggle {
+            position: fixed;
+            bottom: 32px;
+            right: 32px;
+            display: flex;
+            background: var(--white);
+            border-radius: 12px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            z-index: 100;
+        }
+
+        .view-btn {
+            padding: 12px 24px;
+            border: none;
+            background: var(--white);
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--gray);
+            transition: all 0.2s;
+        }
+
+        .view-btn.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .view-btn:first-child {
+            border-right: 1px solid #e9ecef;
+        }
+
+        /* 统计信息 */
+        .stats-bar {
+            padding: 12px 24px;
+            background: #e8f8f5;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--primary);
+        }
+
+        /* 响应式 */
+        @media (max-width: 1024px) {
+            .agent-panel {
+                width: 360px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-container {
+                flex-direction: column;
+            }
+            .agent-panel {
+                width: 100%;
+                height: 50vh;
+            }
+            .listings-panel {
+                height: 50vh;
+            }
+            .navbar {
+                padding: 0 16px;
+            }
+            .nav-links {
+                display: none;
+            }
+        }
+
+        /* 加载动画 */
+        .typing-indicator {
+            display: flex;
+            gap: 4px;
+            padding: 16px;
+        }
+
+        .typing-indicator span {
+            width: 8px;
+            height: 8px;
+            background: var(--light-gray);
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        /* 推荐标签 */
+        .recommend-reason {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 12px;
+            background: #fff3cd;
+            color: #856404;
+            border-radius: 6px;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+        }
+
+        .empty-icon {
+            font-size: 64px;
+            margin-bottom: 16px;
+        }
+
+        .empty-title {
+            font-size: 18px;
+            color: var(--dark);
+            margin-bottom: 8px;
+        }
+
+        .empty-desc {
+            font-size: 14px;
+            color: var(--gray);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar">
+        <a href="#" class="logo">
+            <div class="logo-icon">🏠</div>
+            房东直租Agent
+        </a>
+        <ul class="nav-links">
+            <li><a href="#">首页</a></li>
+            <li><a href="#">地图找房</a></li>
+            <li><a href="#">发布房源</a></li>
+            <li><a href="#">租房攻略</a></li>
+            <li><a href="#">房东认证</a></li>
+        </ul>
+        <div class="nav-actions">
+            <a href="#" class="btn btn-outline">房东登录</a>
+            <a href="#" class="btn btn-primary">发布房源</a>
+        </div>
+    </nav>
+
+    <!-- 主内容 -->
+    <div class="main-container">
+        <!-- 左侧AI Agent -->
+        <aside class="agent-panel">
+            <div class="agent-header">
+                <div class="agent-avatar">
+                    <div class="avatar-img">🤖</div>
+                    <div>
+                        <div style="font-size: 18px; font-weight: 600;">小租</div>
+                        <div class="agent-status">
+                            <span class="status-dot"></span>
+                            <span>在线服务中</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="agent-intro">
+                    我是你的智能租房助手！告诉我你的预算、位置、户型需求，我会从 <strong>10万+ 房东直租房源</strong> 中为你精准匹配，全程0中介费！
+                </div>
+            </div>
+
+            <div class="quick-tags">
+                <span class="quick-tag" onclick="sendQuick('我想找朝阳区两居室，预算6000')">朝阳区两居 6000元</span>
+                <span class="quick-tag" onclick="sendQuick('近地铁的整租房源')">近地铁整租</span>
+                <span class="quick-tag" onclick="sendQuick('可以养宠物的房子')">可养宠物</span>
+                <span class="quick-tag" onclick="sendQuick('房东直租，押一付一')">押一付一</span>
+                <span class="quick-tag" onclick="sendQuick('今天新上的房源')">今日上新</span>
+            </div>
+
+            <div class="chat-area" id="chatArea">
+                <!-- Agent欢迎消息 -->
+                <div class="message message-agent">
+                    <div class="message-bubble">
+                        你好！我是小租 👋<br><br>
+                        为了给你推荐最合适的房源，可以告诉我：<br>
+                        1️⃣ 想租哪个区域？<br>
+                        2️⃣ 预算范围是多少？<br>
+                        3️⃣ 几居室？整租还是合租？<br>
+                        4️⃣ 有没有特殊需求？（如近地铁、可养宠等）
+                    </div>
+                    <div class="message-time">刚刚</div>
+                </div>
+            </div>
+
+            <div class="input-area">
+                <div class="input-box">
+                    <textarea class="input-field" id="messageInput" placeholder="描述你的租房需求，例如：朝阳区大望路附近，一居室，预算5000左右，近地铁..." rows="1"></textarea>
+                    <button class="send-btn" onclick="sendMessage()">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </div>
+                <div class="input-tips">💡 支持语音输入、图片找房、自然语言描述</div>
+            </div>
+        </aside>
+
+        <!-- 右侧房源列表 -->
+        <main class="listings-panel">
+            <div class="stats-bar">
+                <span>✅</span>
+                <span>已为你匹配 <strong>1,247</strong> 套房东直租房源，平均比中介便宜 <strong>15%</strong>，累计为用户节省 <strong>¥2,380万</strong> 中介费</span>
+            </div>
+
+            <div class="filter-bar">
+                <div class="filter-group">
+                    <span class="filter-label">区域</span>
+                    <select class="filter-select">
+                        <option>全部区域</option>
+                        <option>朝阳区</option>
+                        <option>海淀区</option>
+                        <option>东城区</option>
+                        <option>西城区</option>
+                        <option>丰台区</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">租金</span>
+                    <select class="filter-select">
+                        <option>不限</option>
+                        <option>2000元以下</option>
+                        <option>2000-4000元</option>
+                        <option>4000-6000元</option>
+                        <option>6000-8000元</option>
+                        <option>8000元以上</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">户型</span>
+                    <select class="filter-select">
+                        <option>不限</option>
+                        <option>一居室</option>
+                        <option>两居室</option>
+                        <option>三居室</option>
+                        <option>四居室+</option>
+                        <option>合租</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <span class="filter-label">更多</span>
+                    <select class="filter-select">
+                        <option>筛选条件</option>
+                        <option>近地铁</option>
+                        <option>可养宠物</option>
+                        <option>押一付一</option>
+                        <option>民水民电</option>
+                        <option>有电梯</option>
+                    </select>
+                </div>
+                <div class="filter-tags">
+                    <span class="filter-tag">
+                        房东直租
+                        <span class="close">×</span>
+                    </span>
+                    <span class="filter-tag">
+                        近地铁
+                        <span class="close">×</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="listings-content">
+                <div class="listings-grid" id="listingsGrid">
+                    <!-- 房源卡片1 -->
+                    <div class="house-card">
+                        <div class="house-image">
+                            <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&h=300&fit=crop" alt="房源">
+                            <div class="house-badges">
+                                <span class="badge badge-verified">✓ 房东认证</span>
+                                <span class="badge badge-new">今日新上</span>
+                            </div>
+                            <button class="house-favorite">♡</button>
+                        </div>
+                        <div class="house-details">
+                            <div class="recommend-reason">
+                                <span>🎯</span>
+                                <span>匹配度 98% · 步行5分钟到地铁</span>
+                            </div>
+                            <div class="house-price-row">
+                                <span class="house-price">5,800<span class="house-price-unit">元/月</span></span>
+                                <div class="house-tags">
+                                    <span class="house-tag">整租</span>
+                                    <span class="house-tag">两居室</span>
+                                </div>
+                            </div>
+                            <h3 class="house-title">朝阳区大望路SOHO现代城 精装两居室 落地窗 采光极佳</h3>
+                            <div class="house-location">
+                                <span>📍</span>
+                                <span>朝阳区 · 大望路 · 距地铁14号线200米</span>
+                            </div>
+                            <div class="house-meta">
+                                <span class="meta-item">🏠 89㎡</span>
+                                <span class="meta-item">🧭 朝南</span>
+                                <span class="meta-item">🏢 12/28层</span>
+                            </div>
+                            <div class="house-landlord">
+                                <div class="landlord-avatar">王</div>
+                                <div class="landlord-info">
+                                    <div class="landlord-name">王先生 · 个人房东</div>
+                                    <div class="landlord-badge">
+                                        <span>⭐</span>
+                                        <span>信用极好 · 已实名认证</span>
+                                    </div>
+                                </div>
+                                <button class="contact-btn">联系房东</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 房源卡片2 -->
+                    <div class="house-card">
+                        <div class="house-image">
+                            <img src="https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?w=400&h=300&fit=crop" alt="房源">
+                            <div class="house-badges">
+                                <span class="badge badge-verified">✓ 房东认证</span>
+                            </div>
+                            <button class="house-favorite">♡</button>
+                        </div>
+                        <div class="house-details">
+                            <div class="recommend-reason">
+                                <span>🎯</span>
+                                <span>匹配度 95% · 价格低于同小区12%</span>
+                            </div>
+                            <div class="house-price-row">
+                                <span class="house-price">4,500<span class="house-price-unit">元/月</span></span>
+                                <div class="house-tags">
+                                    <span class="house-tag">整租</span>
+                                    <span class="house-tag">一居室</span>
+                                </div>
+                            </div>
+                            <h3 class="house-title">海淀区中关村公馆 精装一居 适合IT从业者 拎包入住</h3>
+                            <div class="house-location">
+                                <span>📍</span>
+                                <span>海淀区 · 中关村 · 距地铁4号线500米</span>
+                            </div>
+                            <div class="house-meta">
+                                <span class="meta-item">🏠 52㎡</span>
+                                <span class="meta-item">🧭 东南</span>
+                                <span class="meta-item">🏢 8/16层</span>
+                            </div>
+                            <div class="house-landlord">
+                                <div class="landlord-avatar">李</div>
+                                <div class="landlord-info">
+                                    <div class="landlord-name">李女士 · 个人房东</div>
+                                    <div class="landlord-badge">
+                                        <span>⭐</span>
+                                        <span>信用优秀 · 房东直租3年</span>
+                                    </div>
+                                </div>
+                                <button class="contact-btn">联系房东</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 房源卡片3 -->
+                    <div class="house-card">
+                        <div class="house-image">
+                            <img src="https://images.unsplash.com/photo-1493809842364-78817add7ffb?w=400&h=300&fit=crop" alt="房源">
+                            <div class="house-badges">
+                                <span class="badge badge-verified">✓ 房东认证</span>
+                                <span class="badge badge-urgent">急租</span>
+                            </div>
+                            <button class="house-favorite">♡</button>
+                        </div>
+                        <div class="house-details">
+                            <div class="recommend-reason">
+                                <span>🎯</span>
+                                <span>匹配度 92% · 可养宠物 · 押一付一</span>
+                            </div>
+                            <div class="house-price-row">
+                                <span class="house-price">6,200<span class="house-price-unit">元/月</span></span>
+                                <div class="house-tags">
+                                    <span class="house-tag">整租</span>
+                                    <span class="house-tag">两居室</span>
+                                </div>
+                            </div>
+                            <h3 class="house-title">东城区东直门内 南北通透两居 可养宠物 房东好说话</h3>
+                            <div class="house-location">
+                                <span>📍</span>
+                                <span>东城区 · 东直门 · 距地铁2号线300米</span>
+                            </div>
+                            <div class="house-meta">
+                                <span class="meta-item">🏠 78㎡</span>
+                                <span class="meta-item">🧭 南北</span>
+                                <span class="meta-item">🏢 3/6层</span>
+                            </div>
+                            <div class="house-landlord">
+                                <div class="landlord-avatar">张</div>
+                                <div class="landlord-info">
+                                    <div class="landlord-name">张阿姨 · 个人房东</div>
+                                    <div class="landlord-badge">
+                                        <span>⭐</span>
+                                        <span>信用极好 · 响应快速</span>
+                                    </div>
+                                </div>
+                                <button class="contact-btn">联系房东</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 房源卡片4 -->
+                    <div class="house-card">
+                        <div class="house-image">
+                            <img src="https://images.unsplash.com/photo-1502005229762-cf1b2da7c5d6?w=400&h=300&fit=crop" alt="房源">
+                            <div class="house-badges">
+                                <span class="badge badge-verified">✓ 房东认证</span>
+                            </div>
+                            <button class="house-favorite">♡</button>
+                        </div>
+                        <div class="house-details">
+                            <div class="recommend-reason">
+                                <span>🎯</span>
+                                <span>匹配度 90% · 新装修首次出租</span>
+                            </div>
+                            <div class="house-price-row">
+                                <span class="house-price">3,800<span class="house-price-unit">元/月</span></span>
+                                <div class="house-tags">
+                                    <span class="house-tag">合租</span>
+                                    <span class="house-tag">主卧独卫</span>
+                                </div>
+                            </div>
+                            <h3 class="house-title">丰台区丰台科技园 主卧独卫 全新装修 首次出租</h3>
+                            <div class="house-location">
+                                <span>📍</span>
+                                <span>丰台区 · 科技园区 · 距地铁9号线600米</span>
+                            </div>
+                            <div class="house-meta">
+                                <span class="meta-item">🏠 25㎡</span>
+                                <span class="meta-item">🧭 朝南</span>
+                                <span class="meta-item">🏢 15/20层</span>
+                            </div>
+                            <div class="house-landlord">
+                                <div class="landlord-avatar">陈</div>
+                                <div class="landlord-info">
+                                    <div class="landlord-name">陈先生 · 个人房东</div>
+                                    <div class="landlord-badge">
+                                        <span>⭐</span>
+                                        <span>信用优秀 · 房源真实</span>
+                                    </div>
+                                </div>
+                                <button class="contact-btn">联系房东</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 房源卡片5 -->
+                    <div class="house-card">
+                        <div class="house-image">
+                            <img src="https://images.unsplash.com/photo-1484154218962-a1c002085d2f?w=400&h=300&fit=crop" alt="房源">
+                            <div class="house-badges">
+                                <span class="badge badge-verified">✓ 房东认证</span>
+                                <span class="badge badge-new">今日新上</span>
+                            </div>
+                            <button class="house-favorite">♡</button>
+                        </div>
+                        <div class="house-details">
+                            <div class="recommend-reason">
+                                <span>🎯</span>
+                                <span>匹配度 88% · 民水民电 · 有电梯</span>
+                            </div>
+                            <div class="house-price-row">
+                                <span class="house-price">7,500<span class="house-price-unit">元/月</span></span>
+                                <div class="house-tags">
+                                    <span class="house-tag">整租</span>
+                                    <span class="house-tag">三居室</span>
+                                </div>
+                            </div>
+                            <h3 class="house-title">西城区金融街 丰汇园 三居室 适合家庭居住 学区可用</h3>
+                            <div class="house-location">
+                                <span>📍</span>
+                                <span>西城区 · 金融街 · 距地铁1号线400米</span>
+                            </div>
+                            <div class="house-meta">
+                                <span class="meta-item">🏠 105㎡</span>
+                                <span class="meta-item">🧭 南北</span>
+                                <span class="meta-item">🏢 6/18层</span>
+                            </div>
+                            <div class="house-landlord">
+                                <div class="landlord-avatar">赵</div>
+                                <div class="landlord-info">
+                                    <div class="landlord-name">赵先生 · 个人房东</div>
+                                    <div class="landlord-badge">
+                                        <span>⭐</span>
+                                        <span>信用极好 · 业主本人</span>
+                                    </div>
+                                </div>
+                                <button class="contact-btn">联系房东</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 房源卡片6 -->
+                    <div class="house-card">
+                        <div class="house-image">
+                            <img src="https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=400&h=300&fit=crop" alt="房源">
+                            <div class="house-badges">
+                                <span class="badge badge-verified">✓ 房东认证</span>
+                            </div>
+                            <button class="house-favorite">♡</button>
+                        </div>
+                        <div class="house-details">
+                            <div class="recommend-reason">
+                                <span>🎯</span>
+                                <span>匹配度 85% · 超大阳台 · 视野开阔</span>
+                            </div>
+                            <div class="house-price-row">
+                                <span class="house-price">5,200<span class="house-price-unit">元/月</span></span>
+                                <div class="house-tags">
+                                    <span class="house-tag">整租</span>
+                                    <span class="house-tag">一居室</span>
+                                </div>
+                            </div>
+                            <h3 class="house-title">朝阳区望京SOHO附近 精装一居 超大阳台 夜景绝美</h3>
+                            <div class="house-location">
+                                <span>📍</span>
+                                <span>朝阳区 · 望京 · 距地铁14号线800米</span>
+                            </div>
+                            <div class="house-meta">
+                                <span class="meta-item">🏠 68㎡</span>
+                                <span class="meta-item">🧭 西南</span>
+                                <span class="meta-item">🏢 22/32层</span>
+                            </div>
+                            <div class="house-landlord">
+                                <div class="landlord-avatar">刘</div>
+                                <div class="landlord-info">
+                                    <div class="landlord-name">刘女士 · 个人房东</div>
+                                    <div class="landlord-badge">
+                                        <span>⭐</span>
+                                        <span>信用优秀 · 随时看房</span>
+                                    </div>
+                                </div>
+                                <button class="contact-btn">联系房东</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 视图切换 -->
+    <div class="view-toggle">
+        <button class="view-btn active" onclick="switchView('list')">
+            <span>📋</span>
+            <span>列表</span>
+        </button>
+        <button class="view-btn" onclick="switchView('map')">
+            <span>🗺️</span>
+            <span>地图</span>
+        </button>
+    </div>
+
+    <script>
+        // 发送快捷消息
+        function sendQuick(text) {
+            document.getElementById('messageInput').value = text;
+            sendMessage();
+        }
+
+        // 发送消息
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text) return;
+
+            const chatArea = document.getElementById('chatArea');
+            const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+
+            // 添加用户消息
+            const userMsg = document.createElement('div');
+            userMsg.className = 'message message-user';
+            userMsg.innerHTML = `
+                <div class="message-bubble">${escapeHtml(text)}</div>
+                <div class="message-time">${now}</div>
+            `;
+            chatArea.appendChild(userMsg);
+
+            // 清空输入
+            input.value = '';
+            input.style.height = 'auto';
+
+            // 滚动到底部
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            // 显示输入中
+            const typing = document.createElement('div');
+            typing.className = 'message message-agent';
+            typing.id = 'typing';
+            typing.innerHTML = `
+                <div class="message-bubble">
+                    <div class="typing-indicator">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+            chatArea.appendChild(typing);
+            chatArea.scrollTop = chatArea.scrollHeight;
+
+            // 模拟AI回复
+            setTimeout(() => {
+                typing.remove();
+                
+                const responses = [
+                    {
+                        text: '收到你的需求！我正在为你筛选符合条件的房源...',
+                        hasCard: true
+                    },
+                    {
+                        text: '根据你的需求，我找到了 <strong>23套</strong> 符合条件的房源。其中这套 <strong>朝阳区大望路</strong> 的两居室最匹配你的需求，步行5分钟到地铁，房东直租无中介费，月租5800元。',
+                        hasCard: true
+                    },
+                    {
+                        text: '另外推荐你关注这套 <strong>海淀区中关村</strong> 的房源，虽然是一居室，但面积52㎡空间宽敞，价格比同小区低12%，房东是IT从业者很好沟通。',
+                        hasCard: false
+                    }
+                ];
+
+                const response = responses[Math.floor(Math.random() * responses.length)];
+                
+                const agentMsg = document.createElement('div');
+                agentMsg.className = 'message message-agent';
+                agentMsg.innerHTML = `
+                    <div class="message-bubble">${response.text}</div>
+                    <div class="message-time">${new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}</div>
+                `;
+                chatArea.appendChild(agentMsg);
+
+                if (response.hasCard) {
+                    const cardMsg = document.createElement('div');
+                    cardMsg.className = 'message message-agent';
+                    cardMsg.innerHTML = `
+                        <div class="house-card-inline">
+                            <img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?w=400&h=300&fit=crop" alt="">
+                            <div class="house-card-info">
+                                <div class="house-card-title">朝阳区大望路SOHO现代城</div>
+                                <div class="house-card-price">¥5,800<span>/月 · 两居室 · 89㎡</span></div>
+                            </div>
+                        </div>
+                    `;
+                    chatArea.appendChild(cardMsg);
+                }
+
+                chatArea.scrollTop = chatArea.scrollHeight;
+            }, 1500);
+        }
+
+        // 转义HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // 输入框自动高度
+        document.getElementById('messageInput').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+
+        // 回车发送
+        document.getElementById('messageInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
+        });
+
+        // 切换视图
+        function switchView(view) {
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+
+        // 收藏功能
+        document.querySelectorAll('.house-favorite').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                this.classList.toggle('active');
+                this.textContent = this.classList.contains('active') ? '♥' : '♡';
+            });
+        });
+
+        // 联系房东
+        document.querySelectorAll('.contact-btn').forEach(btn => {
+            btn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                alert('正在为你连接房东...\\n\\n房东电话：138****5678\\n微信：已复制到剪贴板\\n\\n温馨提示：平台已验证房东身份，建议先线上沟通，预约实地看房。');
+            });
+        });
+    </script>
+</body>
+</html>
